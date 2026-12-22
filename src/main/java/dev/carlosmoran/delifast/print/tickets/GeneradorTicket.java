@@ -131,7 +131,7 @@ public class GeneradorTicket {
                 s.sangrado(euros(linea.precioUnitario()) + " / ud.", Estilo.NORMAL, SANGRIA);
             }
             for (ModificacionLinea m : linea.modificaciones()) {
-                s.columnasSangradas(modificacion(m), m.precio() != null && !m.esSin() ? "+" + euros(m.precio()) : "",
+                s.columnasSangradas(modificacion(m), m.precio() != null && m.precio().signum() != 0 && !m.esSin() ? "+" + euros(m.precio()) : "",
                         Estilo.NEGRITA, SANGRIA);
             }
         }
@@ -190,8 +190,12 @@ public class GeneradorTicket {
 
     // --- Comunes ---
 
-    /** "SIN cebolla" o "+ Bacon"; se imprime sangrado bajo la línea del producto. */
+    /** "CARNE: POLLO", "SIN cebolla" o "+ Bacon"; se imprime sangrado bajo la línea del producto. */
     private static String modificacion(ModificacionLinea m) {
+        if (m.esOpcion()) {
+            String grupo = m.grupo() == null || m.grupo().isBlank() ? "" : m.grupo().strip() + ": ";
+            return (grupo + m.nombre().strip()).toUpperCase(Locale.ROOT);
+        }
         return (m.esSin() ? "SIN " : "+ ") + m.nombre();
     }
 

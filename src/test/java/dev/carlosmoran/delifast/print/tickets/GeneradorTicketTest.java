@@ -101,6 +101,29 @@ class GeneradorTicketTest {
     }
 
     @Test
+    void opcionesDeGrupoVanPrimeroEnMayusculasYTiposDesconocidosSeIgnoran() {
+        Ticket base = completo();
+        List<ModificacionLinea> cambios = List.of(new ModificacionLinea("EXTRA", "Bacon", new BigDecimal("1.5")),
+                new ModificacionLinea("SIN", "cebolla", null),
+                new ModificacionLinea("RARO", "Algo raro", null),
+                new ModificacionLinea("OPCION", "Carne", "Pollo", new BigDecimal("1")),
+                new ModificacionLinea("OPCION", "Salsa", "BBQ", BigDecimal.ZERO));
+        Ticket conOpciones = new Ticket(base.negocio(), base.pedido(), base.cliente(),
+                List.of(new LineaTicket(1, "Burger clásica", "Hamburguesas", new BigDecimal("10"),
+                        new BigDecimal("10"), cambios)),
+                null, new BigDecimal("10"), null, new BigDecimal("10"), "TARJETA");
+
+        String completo = generador.texto(trabajo(TipoTicket.COMPLETO, Motivo.ACEPTACION, 80, conOpciones));
+        assertThat(completo).containsPattern("  CARNE: POLLO +\\+1,00 €")
+                .contains("  SALSA: BBQ\n").doesNotContain("Algo raro", "+0,00");
+        assertThat(completo.indexOf("CARNE: POLLO")).isLessThan(completo.indexOf("SIN cebolla"));
+        assertThat(completo.indexOf("SIN cebolla")).isLessThan(completo.indexOf("+ Bacon"));
+
+        String cocina = generador.texto(trabajo(TipoTicket.COCINA, Motivo.ACEPTACION, 58, conOpciones));
+        assertThat(cocina).contains("  CARNE: POLLO", "  SALSA: BBQ").doesNotContain("Algo raro");
+    }
+
+    @Test
     void lineaSinModificacionesEnTicketsAntiguos() {
         assertThat(new LineaTicket(1, "Patatas", "Entrantes", null, null, null).modificaciones()).isEmpty();
     }

@@ -364,7 +364,8 @@ public class ServidorSimulado implements AutoCloseable {
     static Ticket ticketDeEjemplo(long numero) {
         List<LineaTicket> lineas = List.of(
                 new LineaTicket(2, "Burger clásica", "Hamburguesas", new BigDecimal("10.00"), new BigDecimal("20.00"),
-                        List.of(new ModificacionLinea("SIN", "Cebolla", null),
+                        List.of(new ModificacionLinea("OPCION", "Punto", "Al punto", null),
+                                new ModificacionLinea("SIN", "Cebolla", null),
                                 new ModificacionLinea("EXTRA", "Bacon", new BigDecimal("1.50")))),
                 new LineaTicket(1, "Bocadillo de lomo con queso", "Bocadillos", new BigDecimal("5.20"),
                         new BigDecimal("5.20")),
@@ -384,7 +385,7 @@ public class ServidorSimulado implements AutoCloseable {
                 .filter(l -> categorias.isEmpty() || categorias.contains(l.categoria()))
                 .filter(l -> categorias.isEmpty() ? !"Bebidas".equals(l.categoria()) : true)
                 .map(l -> new LineaTicket(l.cantidad(), l.producto(), l.categoria(), null, null,
-                        l.modificaciones().stream().map(m -> new ModificacionLinea(m.tipo(), m.nombre(), null)).toList()))
+                        l.modificaciones().stream().map(m -> new ModificacionLinea(m.tipo(), m.grupo(), m.nombre(), null)).toList()))
                 .toList();
         return new Ticket(t.negocio(), t.pedido(), null, lineas, t.nota(), null, null, null, null);
     }

@@ -91,14 +91,17 @@ public final class Modelos {
 
     /**
      * {@code modificaciones}: ingredientes quitados (SIN) y extras (EXTRA) de la línea. Los tickets de antes de
-     * contrato v0.19.0 no lo traen: se toma como lista vacía.
+     * contrato v0.19.0 no lo traen: se toma como lista vacía. Se quitan los tipos desconocidos y se ordenan
+     * (opciones, SIN, extras).
      */
     public record LineaTicket(int cantidad, String producto, String categoria, BigDecimal precioUnitario,
                               BigDecimal importe, List<ModificacionLinea> modificaciones) {
 
         public LineaTicket {
             modificaciones = modificaciones == null ? List.of()
-                    : modificaciones.stream().filter(m -> m != null && m.nombre() != null && !m.nombre().isBlank())
+                    : modificaciones.stream()
+                            .filter(m -> m != null && m.orden() >= 0 && m.nombre() != null && !m.nombre().isBlank())
+                            .sorted(java.util.Comparator.comparingInt(ModificacionLinea::orden))
                             .toList();
         }
 
@@ -109,13 +112,32 @@ public final class Modelos {
     }
 
     /**
-     * Cambio de una línea: {@code tipo} SIN (ingrediente quitado) o EXTRA (añadido). Va como texto para no
-     * fallar si el backend añade tipos nuevos. {@code precio} es null en los SIN y en los tickets de cocina.
+     * Cambio de una línea: {@code tipo} OPCION (opción elegida de un grupo, p. ej. grupo "Carne", nombre
+     * "Pollo"), SIN (ingrediente quitado) o EXTRA (añadido). Va como texto para no fallar si el backend añade
+     * tipos nuevos: los que no se conocen no se imprimen. {@code precio} es null en los SIN, en las opciones
+     * sin suplemento y en los tickets de cocina.
      */
-    public record ModificacionLinea(String tipo, String nombre, BigDecimal precio) {
+    public record ModificacionLinea(String tipo, String grupo, String nombre, BigDecimal precio) {
+
+        public ModificacionLinea(String tipo, String nombre, BigDecimal precio) {
+            this(tipo, null, nombre, precio);
+        }
+
+        public boolean esOpcion() {
+            return "OPCION".equalsIgnoreCase(tipo);
+        }
 
         public boolean esSin() {
             return "SIN".equalsIgnoreCase(tipo);
+        }
+
+        public boolean esExtra() {
+            return "EXTRA".equalsIgnoreCase(tipo);
+        }
+
+        /** Orden de impresión: opciones, luego SIN, luego extras; -1 si el tipo no se conoce. */
+        public int orden() {
+            return esOpcion() ? 0 : esSin() ? 1 : esExtra() ? 2 : -1;
         }
     }
 
