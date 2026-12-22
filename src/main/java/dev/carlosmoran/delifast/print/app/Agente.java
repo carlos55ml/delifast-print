@@ -229,6 +229,7 @@ public class Agente implements AutoCloseable {
                 Thread.sleep(pausa(fallos++));
                 continue;
             }
+            vinculacion = conUrlDelPanel(vinculacion);
             publicar(Estado.VINCULANDO, vinculacion.codigo(), vinculacion.expiraEn(), vinculacion.urlVinculacion(),
                     "Esperando confirmación en el panel…");
             long intervalo = Math.max(1, Objects.requireNonNullElse(vinculacion.intervaloSegundos(), 3)) * 1000L;
@@ -368,6 +369,35 @@ public class Agente implements AutoCloseable {
     }
 
     // --- Auxiliares ---
+
+    /**
+     * Protección: si el backend devuelve un enlace a {@code localhost} (configuración de la URL de la web sin
+     * poner) y la API no es local, se monta el enlace con la URL del panel de la configuración.
+     */
+    Vinculacion conUrlDelPanel(Vinculacion v) {
+        String url = v.urlVinculacion();
+        boolean apiLocal = esLocal(config.apiUrl);
+        if (url != null && !esLocal(url)) {
+            return v;
+        }
+        if (url != null && apiLocal) {
+            return v;
+        }
+        String base = config.panelUrl.endsWith("/") ? config.panelUrl.substring(0, config.panelUrl.length() - 1)
+                : config.panelUrl;
+        String corregida = base + "/negocio/configuracion/impresoras?vincular="
+                + java.net.URLEncoder.encode(v.codigo(), java.nio.charset.StandardCharsets.UTF_8);
+        return new Vinculacion(v.codigo(), v.claveDispositivo(), v.expiraEn(), v.intervaloSegundos(), corregida);
+    }
+
+    private static boolean esLocal(String url) {
+        try {
+            String host = java.net.URI.create(url).getHost();
+            return host == null || host.equals("localhost") || host.startsWith("127.") || host.equals("[::1]");
+        } catch (IllegalArgumentException e) {
+            return true;
+        }
+    }
 
     private ImpresoraConfigurada configuracionDe(long impresoraId) {
         ImpresoraConfigurada encontrada = buscarRemota(impresoraId);

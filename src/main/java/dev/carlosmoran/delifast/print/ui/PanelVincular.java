@@ -13,6 +13,7 @@ import java.time.OffsetDateTime;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JLabel;
+import javax.swing.JTextField;
 import javax.swing.JPanel;
 import javax.swing.SwingConstants;
 import javax.swing.Timer;
@@ -22,7 +23,9 @@ import dev.carlosmoran.delifast.print.app.Agente;
 /** P01: código de vinculación y botón "Vincular en la web". */
 final class PanelVincular extends JPanel {
 
-    private final JLabel codigo = new JLabel("····-····", SwingConstants.CENTER);
+    /** Campo de solo lectura (no una etiqueta) para poder seleccionar y copiar el código. */
+    private final JTextField codigo = new JTextField("····-····");
+    private final JButton copiar = new JButton("Copiar código");
     private final JLabel caducidad;
     private final JButton vincularEnWeb = Componentes.botonDegradado("Vincular en la web");
     private final Componentes.Pastilla estado = new Componentes.Pastilla();
@@ -47,6 +50,20 @@ final class PanelVincular extends JPanel {
 
         codigo.setFont(Tema.titulo(30f));
         codigo.setForeground(Tema.ROJO);
+        codigo.setHorizontalAlignment(SwingConstants.CENTER);
+        codigo.setEditable(false);
+        codigo.setOpaque(false);
+        codigo.setBorder(BorderFactory.createEmptyBorder());
+        codigo.setSelectionColor(new Color(0xF7C4C4));
+        codigo.setSelectedTextColor(Tema.ROJO);
+        codigo.putClientProperty("JComponent.outline", null);
+        codigo.setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.TEXT_CURSOR));
+        codigo.addFocusListener(new java.awt.event.FocusAdapter() {
+            @Override
+            public void focusGained(java.awt.event.FocusEvent e) {
+                codigo.selectAll(); // un clic selecciona el código entero
+            }
+        });
         JPanel caja = new JPanel(new BorderLayout()) {
             @Override
             protected void paintComponent(Graphics g) {
@@ -64,7 +81,11 @@ final class PanelVincular extends JPanel {
         c.add(Componentes.hueco(14));
 
         caducidad = Componentes.etiqueta(" ", Tema.texto(Font.PLAIN, 13f), Tema.TEXTO_SECUNDARIO);
-        c.add(caducidad);
+        JPanel filaCaducidad = new JPanel(new BorderLayout());
+        filaCaducidad.setOpaque(false);
+        filaCaducidad.add(caducidad, BorderLayout.WEST);
+        filaCaducidad.add(copiar, BorderLayout.EAST);
+        c.add(Componentes.anchoCompleto(filaCaducidad));
         c.add(Componentes.hueco(16));
 
         vincularEnWeb.addActionListener(e -> Escritorio.abrir(url));
@@ -79,6 +100,21 @@ final class PanelVincular extends JPanel {
         abajo.setOpaque(false);
         abajo.setAlignmentX(0f);
         abajo.add(estado, BorderLayout.WEST);
+        copiar.setFont(Tema.texto(Font.PLAIN, 13f));
+        copiar.setForeground(Tema.ROJO);
+        copiar.setBorderPainted(false);
+        copiar.setBorder(BorderFactory.createEmptyBorder());
+        copiar.setContentAreaFilled(false);
+        copiar.setFocusPainted(false);
+        copiar.setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.HAND_CURSOR));
+        copiar.addActionListener(e -> {
+            java.awt.Toolkit.getDefaultToolkit().getSystemClipboard()
+                    .setContents(new java.awt.datatransfer.StringSelection(codigo.getText()), null);
+            copiar.setText("¡Copiado!");
+            Timer vuelta = new Timer(2000, ev -> copiar.setText("Copiar código"));
+            vuelta.setRepeats(false);
+            vuelta.start();
+        });
         otroCodigo = new JButton("Pedir otro código");
         otroCodigo.setFont(Tema.texto(Font.PLAIN, 13f));
         otroCodigo.setForeground(Tema.ROJO);
@@ -103,6 +139,8 @@ final class PanelVincular extends JPanel {
         expiraEn = instantanea.codigoExpiraEn();
         vincularEnWeb.setEnabled(url != null);
         otroCodigo.setVisible(hayCodigo);
+        copiar.setVisible(hayCodigo);
+        codigo.setFocusable(hayCodigo);
         pintarCaducidad();
 
         String mensaje = instantanea.mensaje() == null ? "Pidiendo un código…" : instantanea.mensaje();
