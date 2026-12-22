@@ -39,6 +39,29 @@ public abstract class Salida {
         return this;
     }
 
+    /** Como {@link #texto(String, Estilo)} pero con {@code sangria} espacios delante de cada línea. */
+    public Salida sangrado(String texto, Estilo estilo, int sangria) {
+        String hueco = " ".repeat(sangria);
+        for (String linea : partir(limpiar(texto), Math.max(1, columnas(estilo) - sangria))) {
+            emitirLinea(hueco + linea, estilo);
+        }
+        return this;
+    }
+
+    /** Como {@link #columnas(String, String, Estilo)} con la columna izquierda sangrada. */
+    public Salida columnasSangradas(String izquierda, String derecha, Estilo estilo, int sangria) {
+        int ancho = columnas(estilo) - sangria;
+        String hueco = " ".repeat(sangria);
+        String der = limpiar(derecha);
+        List<String> lineas = partir(limpiar(izquierda), Math.max(1, ancho - der.length() - 1));
+        for (int i = 0; i < lineas.size() - 1; i++) {
+            emitirLinea(hueco + lineas.get(i), estilo);
+        }
+        String ultima = lineas.getLast();
+        emitirLinea(hueco + ultima + " ".repeat(Math.max(1, ancho - ultima.length() - der.length())) + der, estilo);
+        return this;
+    }
+
     public Salida texto(String texto) {
         return texto(texto, Estilo.NORMAL);
     }

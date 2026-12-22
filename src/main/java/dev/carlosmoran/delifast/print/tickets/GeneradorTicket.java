@@ -12,6 +12,7 @@ import java.util.Locale;
 
 import dev.carlosmoran.delifast.print.api.Modelos.ClienteTicket;
 import dev.carlosmoran.delifast.print.api.Modelos.LineaTicket;
+import dev.carlosmoran.delifast.print.api.Modelos.ModificacionLinea;
 import dev.carlosmoran.delifast.print.api.Modelos.Motivo;
 import dev.carlosmoran.delifast.print.api.Modelos.NegocioTicket;
 import dev.carlosmoran.delifast.print.api.Modelos.PedidoTicket;
@@ -32,6 +33,9 @@ public class GeneradorTicket {
     private static final Locale ES = Locale.of("es", "ES");
     private static final DateTimeFormatter FECHA = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm", ES);
     private static final DateTimeFormatter HORA = DateTimeFormatter.ofPattern("HH:mm", ES);
+
+    /** Espacios delante de los ingredientes quitados y extras, bajo su producto. */
+    private static final int SANGRIA = 2;
 
     private final ZoneId zona;
 
@@ -124,7 +128,11 @@ public class GeneradorTicket {
         for (LineaTicket linea : lineas(t)) {
             s.columnas(linea.cantidad() + " x " + linea.producto(), euros(linea.importe()), Estilo.NEGRITA);
             if (linea.cantidad() > 1 && linea.precioUnitario() != null) {
-                s.texto("    " + euros(linea.precioUnitario()) + " / ud.");
+                s.sangrado(euros(linea.precioUnitario()) + " / ud.", Estilo.NORMAL, SANGRIA);
+            }
+            for (ModificacionLinea m : linea.modificaciones()) {
+                s.columnasSangradas(modificacion(m), m.precio() != null && !m.esSin() ? "+" + euros(m.precio()) : "",
+                        Estilo.NEGRITA, SANGRIA);
             }
         }
         s.separador();
@@ -168,6 +176,9 @@ public class GeneradorTicket {
         s.separadorDoble();
         for (LineaTicket linea : lineas(t)) {
             s.texto(linea.cantidad() + " x " + linea.producto(), Estilo.ALTO);
+            for (ModificacionLinea m : linea.modificaciones()) {
+                s.sangrado(modificacion(m), Estilo.ALTO, SANGRIA);
+            }
         }
         s.separadorDoble();
         if (tiene(t.nota())) {
@@ -178,6 +189,11 @@ public class GeneradorTicket {
     }
 
     // --- Comunes ---
+
+    /** "SIN cebolla" o "+ Bacon"; se imprime sangrado bajo la línea del producto. */
+    private static String modificacion(ModificacionLinea m) {
+        return (m.esSin() ? "SIN " : "+ ") + m.nombre();
+    }
 
     /**
      * Hora aproximada de entrega ("14:05") o cadena vacía si no se conoce. Usa {@code entregaEstimada} del

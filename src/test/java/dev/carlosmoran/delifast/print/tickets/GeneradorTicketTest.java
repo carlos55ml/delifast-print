@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 
 import dev.carlosmoran.delifast.print.api.Modelos.ClienteTicket;
 import dev.carlosmoran.delifast.print.api.Modelos.LineaTicket;
+import dev.carlosmoran.delifast.print.api.Modelos.ModificacionLinea;
 import dev.carlosmoran.delifast.print.api.Modelos.Motivo;
 import dev.carlosmoran.delifast.print.api.Modelos.NegocioTicket;
 import dev.carlosmoran.delifast.print.api.Modelos.PedidoTicket;
@@ -73,6 +74,35 @@ class GeneradorTicketTest {
         assertThat(generador.texto(trabajo(TipoTicket.COMPLETO, Motivo.REIMPRESION, 80, completo())))
                 .contains("Tiempo estimado: 30 min")
                 .doesNotContain("Entrega aprox.");
+    }
+
+    @Test
+    void ingredientesQuitadosYExtrasBajoCadaLinea() {
+        Ticket base = completo();
+        List<ModificacionLinea> cambios = List.of(new ModificacionLinea("SIN", "cebolla", null),
+                new ModificacionLinea("EXTRA", "Bacon", new BigDecimal("1.5")));
+        Ticket conCambios = new Ticket(base.negocio(), base.pedido(), base.cliente(),
+                List.of(new LineaTicket(1, "Burger clásica", "Hamburguesas", new BigDecimal("10"),
+                        new BigDecimal("10"), cambios)),
+                null, new BigDecimal("10"), null, new BigDecimal("10"), "TARJETA");
+        Ticket cocina = new Ticket(base.negocio(), base.pedido(), null,
+                List.of(new LineaTicket(1, "Burger clásica", "Hamburguesas", null, null,
+                        List.of(new ModificacionLinea("SIN", "cebolla", null),
+                                new ModificacionLinea("EXTRA", "Bacon", null)))),
+                null, null, null, null, null);
+
+        String completo = generador.texto(trabajo(TipoTicket.COMPLETO, Motivo.ACEPTACION, 80, conCambios));
+        assertThat(completo).contains("1 x Burger clásica", "  SIN cebolla", "  + Bacon")
+                .containsPattern("  \\+ Bacon +\\+1,50 €");
+        assertThat(completo.indexOf("SIN cebolla")).isGreaterThan(completo.indexOf("Burger clásica"));
+
+        String textoCocina = generador.texto(trabajo(TipoTicket.COCINA, Motivo.ACEPTACION, 58, cocina));
+        assertThat(textoCocina).contains("  SIN cebolla", "  + Bacon").doesNotContain("€");
+    }
+
+    @Test
+    void lineaSinModificacionesEnTicketsAntiguos() {
+        assertThat(new LineaTicket(1, "Patatas", "Entrantes", null, null, null).modificaciones()).isEmpty();
     }
 
     @Test

@@ -29,6 +29,7 @@ import dev.carlosmoran.delifast.print.api.Modelos.ImpresoraConfigurada;
 import dev.carlosmoran.delifast.print.api.Modelos.ImpresoraDetectada;
 import dev.carlosmoran.delifast.print.api.Modelos.InformeImpresoras;
 import dev.carlosmoran.delifast.print.api.Modelos.LineaTicket;
+import dev.carlosmoran.delifast.print.api.Modelos.ModificacionLinea;
 import dev.carlosmoran.delifast.print.api.Modelos.ListaImpresoras;
 import dev.carlosmoran.delifast.print.api.Modelos.ListaTrabajos;
 import dev.carlosmoran.delifast.print.api.Modelos.Motivo;
@@ -362,7 +363,9 @@ public class ServidorSimulado implements AutoCloseable {
 
     static Ticket ticketDeEjemplo(long numero) {
         List<LineaTicket> lineas = List.of(
-                new LineaTicket(2, "Burger clásica", "Hamburguesas", new BigDecimal("8.50"), new BigDecimal("17.00")),
+                new LineaTicket(2, "Burger clásica", "Hamburguesas", new BigDecimal("10.00"), new BigDecimal("20.00"),
+                        List.of(new ModificacionLinea("SIN", "Cebolla", null),
+                                new ModificacionLinea("EXTRA", "Bacon", new BigDecimal("1.50")))),
                 new LineaTicket(1, "Bocadillo de lomo con queso", "Bocadillos", new BigDecimal("5.20"),
                         new BigDecimal("5.20")),
                 new LineaTicket(1, "Patatas gajo", "Entrantes", new BigDecimal("3.00"), new BigDecimal("3.00")),
@@ -372,15 +375,16 @@ public class ServidorSimulado implements AutoCloseable {
                 new PedidoTicket(1000 + numero, (int) numero, "DF-3-%06d".formatted(numero), ahora(),
                         numero % 2 == 0 ? "APP" : "NEGOCIO", 30),
                 new ClienteTicket("Ana López", "612 345 678", "C/ Mayor 3, 2º B · Osuna"),
-                lineas, "Sin cebolla en una de las burgers", new BigDecimal("28.80"), new BigDecimal("2.00"),
-                new BigDecimal("30.80"), "EFECTIVO");
+                lineas, "Llamar al timbre", new BigDecimal("31.80"), new BigDecimal("2.00"),
+                new BigDecimal("33.80"), "EFECTIVO");
     }
 
     static Ticket paraCocina(Ticket t, List<String> categorias) {
         List<LineaTicket> lineas = t.lineas().stream()
                 .filter(l -> categorias.isEmpty() || categorias.contains(l.categoria()))
                 .filter(l -> categorias.isEmpty() ? !"Bebidas".equals(l.categoria()) : true)
-                .map(l -> new LineaTicket(l.cantidad(), l.producto(), l.categoria(), null, null))
+                .map(l -> new LineaTicket(l.cantidad(), l.producto(), l.categoria(), null, null,
+                        l.modificaciones().stream().map(m -> new ModificacionLinea(m.tipo(), m.nombre(), null)).toList()))
                 .toList();
         return new Ticket(t.negocio(), t.pedido(), null, lineas, t.nota(), null, null, null, null);
     }

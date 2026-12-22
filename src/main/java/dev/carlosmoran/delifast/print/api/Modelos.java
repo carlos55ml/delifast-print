@@ -89,8 +89,34 @@ public final class Modelos {
     public record ClienteTicket(String nombre, String telefono, String direccion) {
     }
 
+    /**
+     * {@code modificaciones}: ingredientes quitados (SIN) y extras (EXTRA) de la línea. Los tickets de antes de
+     * contrato v0.19.0 no lo traen: se toma como lista vacía.
+     */
     public record LineaTicket(int cantidad, String producto, String categoria, BigDecimal precioUnitario,
-                              BigDecimal importe) {
+                              BigDecimal importe, List<ModificacionLinea> modificaciones) {
+
+        public LineaTicket {
+            modificaciones = modificaciones == null ? List.of()
+                    : modificaciones.stream().filter(m -> m != null && m.nombre() != null && !m.nombre().isBlank())
+                            .toList();
+        }
+
+        public LineaTicket(int cantidad, String producto, String categoria, BigDecimal precioUnitario,
+                           BigDecimal importe) {
+            this(cantidad, producto, categoria, precioUnitario, importe, List.of());
+        }
+    }
+
+    /**
+     * Cambio de una línea: {@code tipo} SIN (ingrediente quitado) o EXTRA (añadido). Va como texto para no
+     * fallar si el backend añade tipos nuevos. {@code precio} es null en los SIN y en los tickets de cocina.
+     */
+    public record ModificacionLinea(String tipo, String nombre, BigDecimal precio) {
+
+        public boolean esSin() {
+            return "SIN".equalsIgnoreCase(tipo);
+        }
     }
 
     /** Foto del pedido. En COCINA van a null cliente, importes y pago; en PRUEBA {@code pedido.numero} es 0. */
