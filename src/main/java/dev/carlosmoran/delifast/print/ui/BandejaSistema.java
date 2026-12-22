@@ -12,6 +12,7 @@ import java.util.Optional;
 import javax.swing.SwingUtilities;
 
 import dev.carlosmoran.delifast.print.app.Agente;
+import dev.carlosmoran.delifast.print.app.Version;
 
 /** Icono en la bandeja: verde conectado, amarillo reconectando/vinculando, rojo error. */
 public final class BandejaSistema {
@@ -40,6 +41,10 @@ public final class BandejaSistema {
                 Agente.Estado.ERROR, Iconos.imagen(lado, Tema.ERROR));
 
         PopupMenu menu = new PopupMenu();
+        MenuItem version = new MenuItem("DeliFast Print " + Version.ACTUAL);
+        version.setEnabled(false);
+        menu.add(version);
+        menu.addSeparator();
         MenuItem abrir = new MenuItem("Abrir DeliFast Print");
         abrir.addActionListener(e -> SwingUtilities.invokeLater(abrirVentana));
         MenuItem panel = new MenuItem("Abrir el panel de DeliFast");
@@ -93,7 +98,7 @@ public final class BandejaSistema {
     public void anadirOpcion(String texto, Runnable accion) {
         MenuItem opcion = new MenuItem(texto);
         opcion.addActionListener(e -> accion.run());
-        icono.getPopupMenu().insert(opcion, 0);
+        icono.getPopupMenu().insert(opcion, 2); // tras la versión y su separador
     }
 
     public void quitar() {

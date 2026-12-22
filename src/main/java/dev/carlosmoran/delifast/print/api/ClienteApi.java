@@ -105,6 +105,15 @@ public class ClienteApi {
                 .POST(cuerpo(resultado)), Void.class);
     }
 
+    /**
+     * Avisa de que el programa se cierra para que el panel lo enseñe desconectado al momento (si no, tarda
+     * 60 s desde el último latido). Corto a propósito: se llama al salir y al apagar el ordenador.
+     */
+    public void desconectar() {
+        enviar(peticion("/agente/desconexion", true, Duration.ofSeconds(2))
+                .POST(HttpRequest.BodyPublishers.noBody()), Void.class);
+    }
+
     // --- Internas ---
 
     private HttpRequest.Builder peticion(String ruta, boolean conToken, Duration limite) {

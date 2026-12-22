@@ -81,6 +81,12 @@ class AgenteSimuladoTest {
         long prueba = servidor.imprimirPrueba(virtual.id);
         esperar(() -> servidor.trabajos().stream().anyMatch(t -> t.trabajo.id() == prueba && t.estado.equals("IMPRESO")));
 
+        // Al cerrarse avisa al backend (el panel lo ve desconectado al momento); cerrar dos veces no repite.
+        Agente otro = new Agente(almacen, almacen.cargar(), Duration.ofMillis(10));
+        otro.close();
+        otro.close();
+        assertThat(servidor.desconexiones()).isEqualTo(1);
+
         // El dueño quita el ordenador: 401 → vuelve a P01 y borra el token.
         servidor.revocarTodo();
         servidor.aceptarPedidoDeEjemplo(); // despierta el long polling

@@ -64,6 +64,12 @@ public class ServidorSimulado implements AutoCloseable {
     private final Map<String, ImpresoraSimulada> impresoras = new LinkedHashMap<>(); // clave → impresora
     private final List<TrabajoSimulado> trabajos = new ArrayList<>();
     private String versionPublicada = "1.0.0";
+    private int desconexiones;
+
+    /** Veces que un agente ha avisado de que se cierra (POST /agente/desconexion). */
+    public synchronized int desconexiones() {
+        return desconexiones;
+    }
 
     private static final class VinculacionPendiente {
         String codigo;
@@ -234,6 +240,11 @@ public class ServidorSimulado implements AutoCloseable {
                     "https://github.com/carlos55ml/delifast-print/releases/latest"));
         } else if (autenticado(x) == null) {
             responder(x, 401, Map.of("title", "AgenteNoAutenticado", "detail", "Token no válido"));
+        } else if (metodo.equals("POST") && ruta.equals("/agente/desconexion")) {
+            synchronized (this) {
+                desconexiones++;
+            }
+            responder(x, 204, null);
         } else if (metodo.equals("PUT") && ruta.equals("/agente/impresoras")) {
             InformeImpresoras informe = leer(x, InformeImpresoras.class);
             responder(x, 200, new ListaImpresoras(registrarImpresoras(informe)));

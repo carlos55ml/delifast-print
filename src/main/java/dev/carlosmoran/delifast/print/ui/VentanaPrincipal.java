@@ -13,6 +13,7 @@ import javax.swing.WindowConstants;
 
 import dev.carlosmoran.delifast.print.app.Agente;
 import dev.carlosmoran.delifast.print.app.InicioAutomatico;
+import dev.carlosmoran.delifast.print.app.Version;
 
 /** Ventana de DeliFast Print: P01 mientras no está vinculado; P02/P03 después. */
 public final class VentanaPrincipal extends JFrame {
@@ -33,7 +34,16 @@ public final class VentanaPrincipal extends JFrame {
         conectado = new PanelConectado(agente, inicio);
         raiz.add(vincular, "vincular");
         raiz.add(conectado, "conectado");
-        setContentPane(raiz);
+        JPanel contenido = new JPanel(new java.awt.BorderLayout());
+        contenido.setBackground(Tema.BLANCO);
+        contenido.add(raiz, java.awt.BorderLayout.CENTER);
+        javax.swing.JLabel version = new javax.swing.JLabel("DeliFast Print " + Version.ACTUAL,
+                javax.swing.SwingConstants.RIGHT);
+        version.setFont(Tema.texto(java.awt.Font.PLAIN, 12f));
+        version.setForeground(new java.awt.Color(0x9A9A9A));
+        version.setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 32, 10, 32));
+        contenido.add(version, java.awt.BorderLayout.SOUTH);
+        setContentPane(contenido);
         setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
         addWindowListener(new WindowAdapter() {
             @Override

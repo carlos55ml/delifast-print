@@ -88,6 +88,8 @@ public final class Main {
         }
 
         Agente agente = new Agente(almacen, config);
+        // Al salir, cerrar sesión o apagar el ordenador: avisa al panel de que se desconecta.
+        Runtime.getRuntime().addShutdownHook(new Thread(agente::close, "desconexion"));
 
         if (GraphicsEnvironment.isHeadless()) {
             // Sin escritorio (servidor o pruebas): todo por consola.
@@ -123,8 +125,16 @@ public final class Main {
             Optional<BandejaSistema> bandeja = BandejaSistema.instalar(agente, () -> ventana[0].traerAlFrente(),
                     abrirPanel, salir);
             bandejaCreada = bandeja.orElse(null);
-            ventana[0] = new VentanaPrincipal(agente, inicio, bandeja.isPresent()
-                    ? () -> ventana[0].setVisible(false) : salir);
+            boolean[] avisado = {false};
+            ventana[0] = new VentanaPrincipal(agente, inicio, bandeja.isPresent() ? () -> {
+                ventana[0].setVisible(false);
+                if (!avisado[0]) {
+                    // La X no cierra el programa: sigue imprimiendo. Se avisa una vez de cómo salir del todo.
+                    avisado[0] = true;
+                    bandeja.get().avisar("DeliFast Print sigue funcionando",
+                            "Seguirá imprimiendo los tickets. Para cerrarlo del todo, usa Salir en el menú de este icono.");
+                }
+            } : salir);
             escucharOtrasInstancias(instancia.socket(), () -> SwingUtilities.invokeLater(ventana[0]::traerAlFrente));
             boolean mostrar = !oculto || !config.estaVinculado() || bandeja.isEmpty();
             ventana[0].setVisible(mostrar);

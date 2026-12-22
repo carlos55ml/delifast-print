@@ -187,11 +187,25 @@ public class Agente implements AutoCloseable {
         despertar();
     }
 
+    private final java.util.concurrent.atomic.AtomicBoolean cerrado = new java.util.concurrent.atomic.AtomicBoolean();
+
+    /** Para el agente y avisa al backend de que el ordenador se desconecta. Se puede llamar varias veces. */
     @Override
     public void close() {
+        if (!cerrado.compareAndSet(false, true)) {
+            return;
+        }
         funcionando = false;
         despertar();
         procesador.close();
+        if (config.estaVinculado()) {
+            try {
+                api.desconectar();
+            } catch (ApiException e) {
+                // Sin red o backend sin el endpoint (404): el panel lo verá desconectado a los 60 s.
+                LOG.info("No se pudo avisar de la desconexión: " + e.getMessage());
+            }
+        }
     }
 
     // --- Bucle principal ---
