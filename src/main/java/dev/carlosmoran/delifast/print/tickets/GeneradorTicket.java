@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
+import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
@@ -91,13 +92,16 @@ public class GeneradorTicket {
         s.separadorDoble();
 
         PedidoTicket pedido = t.pedido();
-        s.texto("PEDIDO " + numero(pedido), Estilo.GRANDE);
+        String entrega = horaEntrega(trabajo);
+        s.columnas("PEDIDO " + numero(pedido), entrega, Estilo.GRANDE);
         if (pedido != null && tiene(pedido.codigo())) {
             s.texto(pedido.codigo());
         }
         s.columnas(pedido != null && pedido.fecha() != null ? FECHA.format(pedido.fecha().atZoneSameInstant(zona)) : "",
                 origen(pedido), Estilo.NORMAL);
-        if (pedido != null && pedido.tiempoEstimadoMin() != null) {
+        if (!entrega.isEmpty()) {
+            s.texto(textoEntrega(entrega, pedido), Estilo.NEGRITA);
+        } else if (pedido != null && pedido.tiempoEstimadoMin() != null) {
             s.texto("Tiempo estimado: " + pedido.tiempoEstimadoMin() + " min");
         }
         s.separador();
@@ -153,9 +157,14 @@ public class GeneradorTicket {
         Ticket t = trabajo.ticket();
         cabeceraMotivo(trabajo.motivo(), s);
         PedidoTicket pedido = t.pedido();
-        String hora = pedido != null && pedido.fecha() != null ? HORA.format(pedido.fecha().atZoneSameInstant(zona)) : "";
+        String entrega = horaEntrega(trabajo);
+        String hora = !entrega.isEmpty() ? entrega
+                : pedido != null && pedido.fecha() != null ? HORA.format(pedido.fecha().atZoneSameInstant(zona)) : "";
         s.columnas(numero(pedido), hora, Estilo.GRANDE);
         s.texto("COCINA · " + origen(pedido), Estilo.NEGRITA);
+        if (!entrega.isEmpty()) {
+            s.texto(textoEntrega(entrega, pedido), Estilo.NEGRITA);
+        }
         s.separadorDoble();
         for (LineaTicket linea : lineas(t)) {
             s.texto(linea.cantidad() + " x " + linea.producto(), Estilo.ALTO);
@@ -169,6 +178,29 @@ public class GeneradorTicket {
     }
 
     // --- Comunes ---
+
+    /**
+     * Hora aproximada de entrega ("14:05") o cadena vacía si no se conoce. Usa {@code entregaEstimada} del
+     * backend; si no viene, y el trabajo es de aceptación o creación (se crea en el mismo momento en que se
+     * acepta el pedido), la calcula como hora del trabajo + tiempo estimado.
+     */
+    String horaEntrega(TrabajoImpresion trabajo) {
+        PedidoTicket pedido = trabajo.ticket() == null ? null : trabajo.ticket().pedido();
+        if (pedido == null) {
+            return "";
+        }
+        OffsetDateTime entrega = pedido.entregaEstimada();
+        if (entrega == null && pedido.tiempoEstimadoMin() != null && trabajo.creadoEn() != null
+                && (trabajo.motivo() == Motivo.ACEPTACION || trabajo.motivo() == Motivo.CREACION)) {
+            entrega = trabajo.creadoEn().plusMinutes(pedido.tiempoEstimadoMin());
+        }
+        return entrega == null ? "" : HORA.format(entrega.atZoneSameInstant(zona));
+    }
+
+    private static String textoEntrega(String hora, PedidoTicket pedido) {
+        return "Entrega aprox. " + hora
+                + (pedido.tiempoEstimadoMin() != null ? " (" + pedido.tiempoEstimadoMin() + " min)" : "");
+    }
 
     private static void cabeceraMotivo(Motivo motivo, Salida s) {
         if (motivo == Motivo.PRUEBA) {

@@ -73,8 +73,17 @@ public final class Modelos {
     public record NegocioTicket(String nombre, String direccion, String telefono) {
     }
 
+    /**
+     * {@code entregaEstimada} = hora aproximada de entrega (aceptación + tiempo estimado). Es opcional: si el
+     * backend no la manda, el ticket la calcula con la hora del trabajo cuando es de aceptación o de creación.
+     */
     public record PedidoTicket(Long id, Integer numero, String codigo, OffsetDateTime fecha, String origen,
-                               Integer tiempoEstimadoMin) {
+                               Integer tiempoEstimadoMin, OffsetDateTime entregaEstimada) {
+
+        public PedidoTicket(Long id, Integer numero, String codigo, OffsetDateTime fecha, String origen,
+                            Integer tiempoEstimadoMin) {
+            this(id, numero, codigo, fecha, origen, tiempoEstimadoMin, null);
+        }
     }
 
     public record ClienteTicket(String nombre, String telefono, String direccion) {

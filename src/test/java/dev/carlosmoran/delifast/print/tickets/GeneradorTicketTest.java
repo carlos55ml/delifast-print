@@ -20,6 +20,9 @@ import dev.carlosmoran.delifast.print.api.Modelos.TrabajoImpresion;
 
 class GeneradorTicketTest {
 
+    /** El trabajo se crea al aceptar: 14:32 en Madrid; con 30 min de tiempo estimado, entrega a las 15:02. */
+    private static final OffsetDateTime ACEPTADO = OffsetDateTime.parse("2026-12-22T13:32:00Z");
+
     private final GeneradorTicket generador = new GeneradorTicket(ZoneId.of("Europe/Madrid"));
 
     @Test
@@ -31,7 +34,8 @@ class GeneradorTicketTest {
                 .contains("CLIENTE", "Ana López", "Tel. 612 345 678", "C/ Mayor 3, 2º B")
                 .contains("2 x Burger clásica", "17,00 €", "8,50 € / ud.")
                 .contains("NOTA: Sin cebolla", "Gastos de envío", "Pago: Efectivo")
-                .contains("P E D I D O   # 4 2") // doble ancho en la vista previa
+                .contains("Entrega aprox. 15:02 (30 min)")
+                .containsPattern("P E D I D O   # 4 2 +1 5 : 0 2") // doble ancho en la vista previa
                 .contains("T O T A L");
         assertThat(texto).doesNotContain("REIMPRESIÓN", "PRUEBA");
     }
@@ -45,9 +49,30 @@ class GeneradorTicketTest {
 
         String texto = generador.texto(trabajo(TipoTicket.COCINA, Motivo.ACEPTACION, 80, cocina));
 
-        assertThat(texto).contains("# 4 2", "1 4 : 3 0", "COCINA · Teléfono", "2 x Burger clásica", "NOTA:",
+        assertThat(texto).containsPattern("# 4 2 +1 5 : 0 2").contains("Entrega aprox. 15:02", "COCINA · Teléfono", "2 x Burger clásica", "NOTA:",
                 "Sin cebolla");
         assertThat(texto).doesNotContain("€", "Ana", "CLIENTE", "TOTAL");
+    }
+
+    @Test
+    void horaDeEntregaDelBackendTienePrioridad() {
+        Ticket base = completo();
+        PedidoTicket p = base.pedido();
+        Ticket conEntrega = new Ticket(base.negocio(), new PedidoTicket(p.id(), p.numero(), p.codigo(), p.fecha(),
+                p.origen(), p.tiempoEstimadoMin(), OffsetDateTime.parse("2026-12-22T14:10:00Z")), base.cliente(),
+                base.lineas(), base.nota(), base.subtotal(), base.gastosEnvio(), base.total(), base.metodoPago());
+
+        assertThat(generador.texto(trabajo(TipoTicket.COMPLETO, Motivo.REIMPRESION, 80, conEntrega)))
+                .contains("Entrega aprox. 15:10 (30 min)");
+        assertThat(generador.texto(trabajo(TipoTicket.COCINA, Motivo.ACEPTACION, 58, conEntrega)))
+                .containsPattern("# 4 2 +1 5 : 1 0");
+    }
+
+    @Test
+    void reimpresionSinHoraDeEntregaSoloMuestraElTiempo() {
+        assertThat(generador.texto(trabajo(TipoTicket.COMPLETO, Motivo.REIMPRESION, 80, completo())))
+                .contains("Tiempo estimado: 30 min")
+                .doesNotContain("Entrega aprox.");
     }
 
     @Test
@@ -113,7 +138,7 @@ class GeneradorTicketTest {
     }
 
     private static TrabajoImpresion trabajo(TipoTicket tipo, Motivo motivo, int ancho, Ticket ticket) {
-        return new TrabajoImpresion(501, 11L, tipo, motivo, ancho, 1, OffsetDateTime.now(), ticket);
+        return new TrabajoImpresion(501, 11L, tipo, motivo, ancho, 1, ACEPTADO, ticket);
     }
 
     private static int cortes(byte[] bytes) {
