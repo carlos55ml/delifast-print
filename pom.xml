@@ -6,7 +6,7 @@
 
     <groupId>dev.carlosmoran</groupId>
     <artifactId>delifast-print</artifactId>
-    <version>1.0.2</version>
+    <version>1.0.3</version>
     <name>DeliFast Print</name>
     <description>Agente de impresión de tickets de DeliFast para el ordenador del negocio</description>
 

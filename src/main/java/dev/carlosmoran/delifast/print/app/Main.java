@@ -20,6 +20,7 @@ import java.util.logging.SimpleFormatter;
 import javax.swing.SwingUtilities;
 
 import dev.carlosmoran.delifast.print.actualizacion.ComprobadorActualizaciones;
+import dev.carlosmoran.delifast.print.api.Modelos.SistemaOperativo;
 import dev.carlosmoran.delifast.print.config.AlmacenConfiguracion;
 import dev.carlosmoran.delifast.print.config.Configuracion;
 import dev.carlosmoran.delifast.print.simulado.ServidorSimulado;
@@ -135,34 +136,47 @@ public final class Main {
                             "Seguirá imprimiendo los tickets. Para cerrarlo del todo, usa Salir en el menú de este icono.");
                 }
             } : salir);
+            ventanaCreada = ventana[0];
             escucharOtrasInstancias(instancia.socket(), () -> SwingUtilities.invokeLater(ventana[0]::traerAlFrente));
             boolean mostrar = !oculto || !config.estaVinculado() || bandeja.isEmpty();
             ventana[0].setVisible(mostrar);
         });
         if (config.comprobarActualizaciones && !simulado) {
             ComprobadorActualizaciones[] comprobador = new ComprobadorActualizaciones[1];
-            comprobador[0] = new ComprobadorActualizaciones(agente.api(), Version.ACTUAL,
-                    nueva -> SwingUtilities.invokeLater(() -> avisarActualizacion(bandejaCreada, nueva.ultimaVersion(),
-                            () -> {
-                                // Descarga y lanza el instalador; en Windows se cierra para que pueda reemplazarse.
-                                if (comprobador[0].instalar(Escritorio::abrir)) {
-                                    System.exit(0);
-                                }
-                            })));
+            Runnable instalar = () -> Thread.ofVirtual().start(() -> {
+                // Descarga y lanza el instalador; si se lanzó, se cierra para que pueda reemplazarse.
+                if (comprobador[0].instalar(Escritorio::abrir)) {
+                    System.exit(0);
+                }
+            });
+            comprobador[0] = new ComprobadorActualizaciones(agente.api(), Version.ACTUAL, (nueva, alArrancar) -> {
+                boolean sola = alArrancar && Sistema.sistemaOperativo() == SistemaOperativo.WINDOWS
+                        && System.getProperty("jpackage.app-path") != null;
+                if (sola) {
+                    // Windows al arrancar: se instala sin preguntar (por usuario, sin aviso de UAC).
+                    instalar.run();
+                    return;
+                }
+                SwingUtilities.invokeLater(() -> {
+                    ventanaCreada.mostrarActualizacion(nueva.ultimaVersion(), instalar);
+                    avisarActualizacion(bandejaCreada, nueva.ultimaVersion(), instalar);
+                });
+            });
             comprobador[0].iniciar();
         }
         agente.iniciar();
     }
 
     private static volatile BandejaSistema bandejaCreada;
+    private static volatile VentanaPrincipal ventanaCreada;
 
     private static void avisarActualizacion(BandejaSistema bandeja, String version, Runnable instalar) {
         if (bandeja == null) {
             return;
         }
         bandeja.avisar("Hay una versión nueva de DeliFast Print",
-                "Versión " + version + ". Instálala desde el menú del icono de la bandeja.");
-        bandeja.anadirOpcion("Instalar la versión " + version, () -> Thread.ofVirtual().start(instalar));
+                "Versión " + version + ". Pulsa Actualizar en la ventana o en el menú de este icono.");
+        bandeja.anadirOpcion("Actualizar a la versión " + version, instalar);
     }
 
     private static void configurarRegistro(Path carpeta) {

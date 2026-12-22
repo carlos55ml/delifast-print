@@ -23,6 +23,7 @@ public final class VentanaPrincipal extends JFrame {
     private final PanelVincular vincular;
     private final PanelConectado conectado;
     private Agente.Estado ultimoEstado;
+    private final JPanel avisoActualizacion = new JPanel(new java.awt.BorderLayout(12, 0));
 
     /**
      * @param alCerrar qué hacer al pulsar la X: con bandeja del sistema solo se oculta; sin ella, se sale
@@ -43,6 +44,8 @@ public final class VentanaPrincipal extends JFrame {
         version.setForeground(new java.awt.Color(0x9A9A9A));
         version.setBorder(javax.swing.BorderFactory.createEmptyBorder(0, 32, 10, 32));
         contenido.add(version, java.awt.BorderLayout.SOUTH);
+        avisoActualizacion.setVisible(false);
+        contenido.add(avisoActualizacion, java.awt.BorderLayout.NORTH);
         setContentPane(contenido);
         setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
         addWindowListener(new WindowAdapter() {
@@ -84,6 +87,35 @@ public final class VentanaPrincipal extends JFrame {
             // se usa el dibujado
         }
         return Iconos.imagenes(null);
+    }
+
+    /** Barra amarilla arriba: "Hay una versión nueva (1.0.3)" + botón Actualizar. */
+    public void mostrarActualizacion(String version, Runnable actualizar) {
+        avisoActualizacion.removeAll();
+        avisoActualizacion.setBackground(Tema.AVISO_FONDO);
+        avisoActualizacion.setBorder(javax.swing.BorderFactory.createEmptyBorder(10, 32, 10, 24));
+        javax.swing.JLabel texto = new javax.swing.JLabel("Hay una versión nueva: " + version);
+        texto.setFont(Tema.texto(java.awt.Font.BOLD, 13f));
+        texto.setForeground(Tema.AVISO_TEXTO);
+        avisoActualizacion.add(texto, java.awt.BorderLayout.CENTER);
+        javax.swing.JButton boton = new javax.swing.JButton("Actualizar");
+        boton.setFont(Tema.texto(java.awt.Font.BOLD, 13f));
+        boton.addActionListener(e -> {
+            boton.setEnabled(false);
+            boton.setText("Actualizando…");
+            actualizar.run();
+            // Si se cancela (p. ej. la contraseña en Linux), el programa sigue abierto: se puede reintentar.
+            javax.swing.Timer reintento = new javax.swing.Timer(20_000, ev -> {
+                boton.setEnabled(true);
+                boton.setText("Actualizar");
+            });
+            reintento.setRepeats(false);
+            reintento.start();
+        });
+        avisoActualizacion.add(boton, java.awt.BorderLayout.EAST);
+        avisoActualizacion.setVisible(true);
+        avisoActualizacion.revalidate();
+        avisoActualizacion.repaint();
     }
 
     public void traerAlFrente() {
