@@ -1,0 +1,110 @@
+package dev.carlosmoran.delifast.print.api;
+
+import java.math.BigDecimal;
+import java.time.OffsetDateTime;
+import java.util.List;
+
+/**
+ * Cuerpos JSON de los endpoints {@code /agente} (ver {@code diseno-impresion.md} y el contrato OpenAPI).
+ * Los campos que el backend no envía se quedan a {@code null}; los desconocidos se ignoran.
+ */
+public final class Modelos {
+
+    private Modelos() {
+    }
+
+    public enum SistemaOperativo { WINDOWS, LINUX }
+
+    public enum Conexion { SISTEMA, RED }
+
+    public enum TipoTicket { COMPLETO, COCINA }
+
+    public enum Motivo { ACEPTACION, CREACION, REIMPRESION, PRUEBA }
+
+    public enum EstadoResultado { IMPRESO, ERROR }
+
+    // --- Vinculación ---
+
+    public record SolicitudVinculacion(String nombreEquipo, SistemaOperativo sistemaOperativo, String version) {
+    }
+
+    /**
+     * Respuesta de {@code POST /agente/vinculacion}. {@code codigo} se enseña en pantalla;
+     * {@code claveDispositivo} es secreta y solo sirve para recoger el token (RFC 8628).
+     */
+    public record Vinculacion(String codigo, String claveDispositivo, OffsetDateTime expiraEn, Integer intervaloSegundos,
+                              String urlVinculacion) {
+    }
+
+    public record SolicitudToken(String claveDispositivo) {
+    }
+
+    public record NegocioRef(Long id, String nombre) {
+    }
+
+    /** Respuesta de {@code POST /agente/vinculacion/token}: {@code PENDIENTE} o {@code CONFIRMADA}. */
+    public record EstadoVinculacion(String estado, Long agenteId, String nombre, String token, NegocioRef negocio) {
+        public boolean confirmada() {
+            return "CONFIRMADA".equals(estado);
+        }
+    }
+
+    public record ActualizacionAgente(String ultimaVersion, boolean actualizar, String url) {
+    }
+
+    // --- Impresoras ---
+
+    public record ImpresoraDetectada(String clave, Conexion conexion, String nombreSistema, String host, Integer puerto) {
+    }
+
+    public record InformeImpresoras(String version, List<ImpresoraDetectada> impresoras) {
+    }
+
+    /** Lo que el panel ha configurado para una impresora de este ordenador ({@code ImpresoraAgente}). */
+    public record ImpresoraConfigurada(Long id, String clave, String nombre, boolean configurada, TipoTicket tipoTicket,
+                                       Integer anchoPapel, Integer copias, boolean activa) {
+    }
+
+    public record ListaImpresoras(List<ImpresoraConfigurada> impresoras) {
+    }
+
+    // --- Trabajos ---
+
+    public record NegocioTicket(String nombre, String direccion, String telefono) {
+    }
+
+    public record PedidoTicket(Long id, Integer numero, String codigo, OffsetDateTime fecha, String origen,
+                               Integer tiempoEstimadoMin) {
+    }
+
+    public record ClienteTicket(String nombre, String telefono, String direccion) {
+    }
+
+    public record LineaTicket(int cantidad, String producto, String categoria, BigDecimal precioUnitario,
+                              BigDecimal importe) {
+    }
+
+    /** Foto del pedido. En COCINA van a null cliente, importes y pago; en PRUEBA {@code pedido.numero} es 0. */
+    public record Ticket(NegocioTicket negocio, PedidoTicket pedido, ClienteTicket cliente, List<LineaTicket> lineas,
+                         String nota, BigDecimal subtotal, BigDecimal gastosEnvio, BigDecimal total, String metodoPago) {
+    }
+
+    public record TrabajoImpresion(long id, Long impresoraId, TipoTicket tipoTicket, Motivo motivo, Integer anchoPapel,
+                                   Integer copias, OffsetDateTime creadoEn, Ticket ticket) {
+    }
+
+    public record ListaTrabajos(List<TrabajoImpresion> trabajos) {
+    }
+
+    public record ResultadoTrabajo(EstadoResultado estado, String error) {
+        public static ResultadoTrabajo impreso() {
+            return new ResultadoTrabajo(EstadoResultado.IMPRESO, null);
+        }
+
+        /** El contrato admite como mucho 300 caracteres. */
+        public static ResultadoTrabajo error(String mensaje) {
+            String texto = mensaje == null || mensaje.isBlank() ? "Error al imprimir" : mensaje.strip();
+            return new ResultadoTrabajo(EstadoResultado.ERROR, texto.length() > 300 ? texto.substring(0, 300) : texto);
+        }
+    }
+}

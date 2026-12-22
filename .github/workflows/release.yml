@@ -1,0 +1,79 @@
+# Pruebas en cada push y, al publicar una etiqueta vX.Y.Z, instaladores con Java incluido
+# (.msi para Windows y .deb para Linux) subidos a GitHub Releases. El panel de DeliFast
+# enlaza a esos ficheros en Configuración › Impresoras › "Descargar DeliFast Print".
+name: Pruebas e instaladores
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*.*.*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Compilar y pasar las pruebas
+        run: ./mvnw -B verify
+
+  instaladores:
+    needs: pruebas
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    strategy:
+      fail-fast: false
+      matrix:
+        # ubuntu-22.04: el .deb sale con dependencias que también instalan Debian 12 y Ubuntu 22.04+.
+        os: [windows-2022, ubuntu-22.04]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Comprobar que la etiqueta coincide con la versión del pom
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: |
+          VERSION=$(./mvnw -q -B help:evaluate -Dexpression=project.version -DforceStdout)
+          test "v$VERSION" = "$GITHUB_REF_NAME" || { echo "La etiqueta $GITHUB_REF_NAME no coincide con la versión $VERSION del pom"; exit 1; }
+
+      - name: WiX Toolset 3 (lo necesita jpackage 21 para el .msi)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          if (-not (Get-Command candle.exe -ErrorAction SilentlyContinue)) {
+            choco install wixtoolset --version 3.14.1 -y --no-progress
+            "C:\Program Files (x86)\WiX Toolset v3.14\bin" | Out-File -FilePath $env:GITHUB_PATH -Append
+          }
+
+      - name: fakeroot (lo necesita jpackage para el .deb)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y fakeroot
+
+      - name: Generar el instalador
+        shell: bash
+        run: ./packaging/empaquetar.sh
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: instalador-${{ runner.os }}
+          path: target/instaladores/*
+
+      - name: Publicar en GitHub Releases
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v3
+        with:
+          files: target/instaladores/*
