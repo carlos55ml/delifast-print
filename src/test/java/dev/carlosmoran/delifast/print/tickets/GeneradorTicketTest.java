@@ -42,7 +42,7 @@ class GeneradorTicketTest {
     }
 
     @Test
-    void ticketDeCocinaSinPreciosNiCliente() {
+    void ticketParcialSinPreciosNiCliente() {
         Ticket ticket = completo();
         Ticket cocina = new Ticket(ticket.negocio(), ticket.pedido(), null,
                 List.of(new LineaTicket(2, "Burger clásica", "Hamburguesas", null, null)), "Sin cebolla", null, null,
@@ -50,7 +50,7 @@ class GeneradorTicketTest {
 
         String texto = generador.texto(trabajo(TipoTicket.COCINA, Motivo.ACEPTACION, 80, cocina));
 
-        assertThat(texto).containsPattern("# 4 2 +1 5 : 0 2").contains("Entrega aprox. 15:02", "COCINA · Teléfono", "2 x Burger clásica", "NOTA:",
+        assertThat(texto).containsPattern("# 4 2 +1 5 : 0 2").contains("Entrega aprox. 15:02", "PARCIAL · Teléfono", "2 x Burger clásica", "NOTA:",
                 "Sin cebolla");
         assertThat(texto).doesNotContain("€", "Ana", "CLIENTE", "TOTAL");
     }

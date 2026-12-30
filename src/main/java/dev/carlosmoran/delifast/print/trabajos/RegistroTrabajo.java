@@ -17,7 +17,7 @@ public record RegistroTrabajo(long trabajoId, String pedido, TipoTicket tipoTick
 
     /** "#1043 · Ticket completo". */
     public String titulo() {
-        String tipo = tipoTicket == TipoTicket.COCINA ? "Ticket de cocina" : "Ticket completo";
+        String tipo = tipoTicket == TipoTicket.COCINA ? "Ticket parcial" : "Ticket completo";
         if (motivo == Motivo.PRUEBA) {
             return "Prueba · " + tipo;
         }

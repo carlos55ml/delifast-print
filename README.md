@@ -8,7 +8,7 @@ alguien pulsa **Reimprimir** o **Imprimir prueba** en el panel.
 - Conexión siempre **saliente** a `https://api.delifast.es` (long polling): no hay que abrir puertos ni
   tocar el router.
 - Varias impresoras por ordenador y varios tickets por pedido: cada impresora tiene en el panel su tipo
-  de ticket (**completo** o **cocina** por categorías), papel de 80 o 58 mm y copias.
+  de ticket (**completo** o **parcial** (solo las categorías elegidas)), papel de 80 o 58 mm y copias.
 - Todo se configura en la web (Configuración › Impresoras). El programa solo enseña el estado.
 - Icono en la bandeja del sistema: verde conectado, amarillo reconectando, rojo error. Se inicia con el
   ordenador y avisa cuando hay versión nueva.
@@ -111,7 +111,7 @@ dev.carlosmoran.delifast.print
 ├── config         Configuración local (~/.delifast-print/config.json)
 ├── api            Cliente HTTP de /agente/** y modelos JSON del contrato
 ├── impresoras     Sistema (RAW), Red (9100), Archivo (virtual), detector y escáner de red
-├── tickets        Plantillas COMPLETO y COCINA → ESC/POS (y texto para la vista previa)
+├── tickets        Plantillas completo y parcial (COMPLETO y COCINA en la API) → ESC/POS (y texto para la vista previa)
 ├── trabajos       Colas por impresora, reintentos, sin duplicados, historial de P03
 ├── ui             Ventana P01/P02/P03 (Swing + FlatLaf) y bandeja del sistema
 ├── actualizacion  Comprobación e instalación de versiones nuevas

@@ -145,7 +145,7 @@ final class PanelConectado extends JPanel {
         if (!remota.configurada()) {
             return "sin configurar en el panel";
         }
-        String tipo = remota.tipoTicket() == TipoTicket.COCINA ? "Ticket de cocina" : "Ticket completo";
+        String tipo = remota.tipoTicket() == TipoTicket.COCINA ? "Ticket parcial" : "Ticket completo";
         return remota.activa() ? tipo : tipo + " (desactivada)";
     }
 

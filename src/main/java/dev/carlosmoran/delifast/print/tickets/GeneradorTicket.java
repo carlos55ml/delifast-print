@@ -24,7 +24,7 @@ import dev.carlosmoran.delifast.print.api.Modelos.TrabajoImpresion;
  * Plantillas de los dos tickets:
  * <ul>
  *   <li><b>COMPLETO</b>: negocio, pedido, cliente y dirección, líneas con precios, nota, total y pago.</li>
- *   <li><b>COCINA</b>: número y hora en grande, solo las líneas que le tocan (las filtra el backend por
+ *   <li><b>Parcial</b> (COCINA en la API): número y hora en grande, solo las líneas que le tocan (las filtra el backend por
  *   categoría), sin precios, y la nota bien visible.</li>
  * </ul>
  */
@@ -159,7 +159,7 @@ public class GeneradorTicket {
         s.centrado("delifast.es", Estilo.NORMAL);
     }
 
-    // --- Ticket de cocina ---
+    // --- Ticket parcial (COCINA en la API) ---
 
     private void cocina(TrabajoImpresion trabajo, Salida s) {
         Ticket t = trabajo.ticket();
@@ -169,7 +169,7 @@ public class GeneradorTicket {
         String hora = !entrega.isEmpty() ? entrega
                 : pedido != null && pedido.fecha() != null ? HORA.format(pedido.fecha().atZoneSameInstant(zona)) : "";
         s.columnas(numero(pedido), hora, Estilo.GRANDE);
-        s.texto("COCINA · " + origen(pedido), Estilo.NEGRITA);
+        s.texto("PARCIAL · " + origen(pedido), Estilo.NEGRITA);
         if (!entrega.isEmpty()) {
             s.texto(textoEntrega(entrega, pedido), Estilo.NEGRITA);
         }

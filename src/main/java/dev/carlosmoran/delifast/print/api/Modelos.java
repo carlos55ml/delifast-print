@@ -115,7 +115,7 @@ public final class Modelos {
      * Cambio de una línea: {@code tipo} OPCION (opción elegida de un grupo, p. ej. grupo "Carne", nombre
      * "Pollo"), SIN (ingrediente quitado) o EXTRA (añadido). Va como texto para no fallar si el backend añade
      * tipos nuevos: los que no se conocen no se imprimen. {@code precio} es null en los SIN, en las opciones
-     * sin suplemento y en los tickets de cocina.
+     * sin suplemento y en los tickets parciales.
      */
     public record ModificacionLinea(String tipo, String grupo, String nombre, BigDecimal precio) {
 

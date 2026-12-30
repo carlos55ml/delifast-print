@@ -151,7 +151,7 @@ public class ProcesadorTrabajos implements AutoCloseable {
         }
         byte[] datos = generador.escPos(trabajo);
         String nombreTrabajo = "DeliFast " + pedido(trabajo)
-                + (trabajo.tipoTicket() == TipoTicket.COCINA ? " cocina" : " completo");
+                + (trabajo.tipoTicket() == TipoTicket.COCINA ? " parcial" : " completo");
         if (impresora instanceof ImpresoraArchivo archivo) {
             archivo.guardar(datos, generador.texto(trabajo), nombreTrabajo);
         } else {

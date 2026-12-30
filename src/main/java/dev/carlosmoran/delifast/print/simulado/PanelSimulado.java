@@ -71,10 +71,10 @@ final class PanelSimulado {
                       <b>%s</b> <small>%s</small><br>
                       Nombre <input name="nombre" value="%s">
                       Tipo <select name="tipo"><option value="">Sin configurar</option>
-                        <option %s>COMPLETO</option><option %s>COCINA</option></select>
+                        <option %s>COMPLETO</option><option value="COCINA" %s>PARCIAL</option></select>
                       Papel <select name="ancho"><option %s>80</option><option %s>58</option></select>
                       Copias <input name="copias" type="number" min="1" max="3" value="%d" style="width:3em">
-                      Categorías cocina <input name="categorias" value="%s" placeholder="Hamburguesas, Bocadillos">
+                      Categorías del parcial <input name="categorias" value="%s" placeholder="Hamburguesas, Bocadillos">
                       <label><input type="checkbox" name="activa" %s> Activa</label>
                       <button>Guardar</button>
                       <button formaction="/simulado/prueba">Imprimir prueba</button>
